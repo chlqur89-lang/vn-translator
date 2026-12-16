@@ -597,12 +597,12 @@
       let prompt;
       if (isChat) {
         prompt = dir === "ko2vi"
-          ? `당신은 한국 농장·현장 통역사입니다. ${rules}\n아래 한국어를 자연스러운 베트남어 구어체로만 번역하세요. JSON {"translation":"..."} 만 출력:\n${text}`
-          : `당신은 한국 농장·현장 통역사입니다. 아래 베트남어를 자연스러운 한국어 구어체로만 번역하세요. JSON {"translation":"..."} 만 출력:\n${text}`;
+          ? `당신은 한국 농장·현장 통역사입니다. ${rules}\n아래 한국어를 자연스러운 베트남어 구어체 한 문장으로만 번역하세요. 따옴표·설명·JSON 없이 번역문만 출력:\n${text}`
+          : `당신은 한국 농장·현장 통역사입니다. 아래 베트남어를 자연스러운 한국어 구어체 한 문장으로만 번역하세요. 따옴표·설명·JSON 없이 번역문만 출력:\n${text}`;
       } else {
         prompt = dir === "ko2vi"
-          ? `당신은 한국 농장·현장 통역사입니다.\n${rules}\n말투: ${toneDesc}\n한국어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"자연스러운 베트남어 구어체 번역문","back_translation":"번역한 베트남어가 실제로 어떤 느낌으로 들리는지 자연스러운 한국어 역번역","note":"참고 팁 1줄 또는 빈 문자열"}`
-          : `당신은 한국 농장·현장 통역사입니다.\n베트남어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"자연스러운 한국어 번역문","back_translation":"베트남어 핵심 의도 확인 질문","note":"주의점 1줄 또는 빈 문자열"}`;
+          ? `당신은 한국 농장·현장 통역사입니다.\n${rules}\n말투/상황: ${toneDesc}\n한국어 원문: ${text}\nJSON만 출력: {"translation":"자연스러운 베트남어 구어체","back_translation":"자연스러운 한국어 역번역","note":""}`
+          : `당신은 한국 농장·현장 통역사입니다.\n베트남어 원문: ${text}\nJSON만 출력: {"translation":"자연스러운 한국어","back_translation":"핵심 의도 확인","note":""}`;
       }
 
       if (store.provider === "openai") {
@@ -612,21 +612,29 @@
           body: JSON.stringify({
             model: "gpt-4o-mini",
             temperature: 0.2,
-            response_format: { type: "json_object" },
+            max_tokens: isChat ? 120 : 220,
+            ...(isChat ? {} : { response_format: { type: "json_object" } }),
             messages: [{ role: "user", content: prompt }]
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || "OpenAI 오류");
-        return JSON.parse(data.choices[0].message.content);
+        const raw = data.choices[0].message.content.trim();
+        return isChat ? { translation: raw } : JSON.parse(raw);
       } else {
-        const tryGeminiModel = async (modelId) => {
+        const tryGeminiModel = async (modelId, useThinkingZero) => {
+          const genCfg = {
+            temperature: 0.2,
+            maxOutputTokens: isChat ? 120 : 220,
+            ...(isChat ? {} : { responseMimeType: "application/json" }),
+            ...(useThinkingZero ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+          };
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+              generationConfig: genCfg
             })
           });
           const d = await r.json();
@@ -640,7 +648,10 @@
 
         let resObj = null;
         for (const m of candidates) {
-          resObj = await tryGeminiModel(m);
+          resObj = await tryGeminiModel(m, true);
+          if (!resObj.ok && resObj.status === 400 && /thinking/i.test(resObj.data.error?.message || "")) {
+            resObj = await tryGeminiModel(m, false);
+          }
           if (resObj.ok) {
             if (store.geminiModel !== m) { store.geminiModel = m; saveStore(); }
             break;
@@ -657,12 +668,14 @@
           );
           if (found) {
             const mId = found.name.replace(/^models\//, "");
-            resObj = await tryGeminiModel(mId);
+            resObj = await tryGeminiModel(mId, true);
+            if (!resObj.ok && resObj.status === 400) resObj = await tryGeminiModel(mId, false);
             if (resObj.ok) { store.geminiModel = mId; saveStore(); }
           }
         }
         if (!resObj.ok) throw new Error(resObj.data.error?.message || "Gemini 오류");
-        return JSON.parse(resObj.data.candidates[0].content.parts[0].text);
+        const raw = resObj.data.candidates[0].content.parts[0].text.trim();
+        return isChat ? { translation: raw } : JSON.parse(raw);
       }
     }
 
