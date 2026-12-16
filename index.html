@@ -249,8 +249,9 @@
 
     .toast {
       position: fixed; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-      background: #18201b; color: #fff; padding: 10px 16px; border-radius: 999px;
-      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 300; white-space: nowrap;
+      background: #18201b; color: #fff; padding: 10px 16px; border-radius: 14px;
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 300;
+      max-width: 90vw; text-align: center; word-break: break-word;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -619,17 +620,40 @@
           if (!res.ok) throw new Error(data.error?.message || "OpenAI 오류");
           parsed = JSON.parse(data.choices[0].message.content);
         } else {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
-            })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error?.message || "Gemini 오류");
-          parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+          const tryGeminiModel = async (modelId) => {
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+              })
+            });
+            const d = await r.json();
+            return { ok: r.ok, status: r.status, data: d };
+          };
+
+          const candidates = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+          let resObj = null;
+          for (const m of candidates) {
+            resObj = await tryGeminiModel(m);
+            if (resObj.ok || resObj.status === 401 || resObj.status === 403 || resObj.status === 429) break;
+          }
+          if (!resObj.ok && resObj.status !== 401 && resObj.status !== 403 && resObj.status !== 429) {
+            const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+            const listData = await listRes.json();
+            const found = (listData.models || []).find((x) =>
+              (x.supportedGenerationMethods || []).includes("generateContent") && /flash/i.test(x.name)
+            ) || (listData.models || []).find((x) =>
+              (x.supportedGenerationMethods || []).includes("generateContent")
+            );
+            if (found) {
+              const modelId = found.name.replace(/^models\//, "");
+              resObj = await tryGeminiModel(modelId);
+            }
+          }
+          if (!resObj.ok) throw new Error(resObj.data.error?.message || "Gemini 오류");
+          parsed = JSON.parse(resObj.data.candidates[0].content.parts[0].text);
         }
 
         currentResult = {
