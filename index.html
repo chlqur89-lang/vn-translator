@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>현장 한-베 음성 번역기</title>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #efede6;
+      --text: #18201b;
+      --text-muted: #5a655e;
+      --border: #dcd8cc;
+      --primary: #1b4332;
+      --primary-fg: #ffffff;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+      --accent-fg: #92400e;
+      --ok: #15803d;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --shadow: 0 2px 10px rgba(24, 32, 27, 0.06);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111613;
+        --surface: #1b221e;
+        --surface-alt: #242d28;
+        --text: #f1f3f0;
+        --text-muted: #9ca8a0;
+        --border: #313d36;
+        --primary: #34a867;
+        --primary-fg: #0b140f;
+        --accent: #f59e0b;
+        --accent-soft: #3b2a0c;
+        --accent-fg: #fcd34d;
+        --ok: #4ade80;
+        --danger: #f87171;
+        --danger-soft: #3a1717;
+        --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif;
+      line-height: 1.45;
+      padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group { display: flex; align-items: center; gap: 8px; }
+    .title-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--primary); color: var(--primary-fg);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px;
+    }
+    .title-text h1 { margin: 0; font-size: 18px; font-weight: 800; }
+    .title-text p { margin: 0; font-size: 12px; color: var(--text-muted); }
+
+    .key-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .dot.ok { background: var(--ok); }
+
+    .banner {
+      background: var(--accent-soft); color: var(--accent-fg);
+      border: 1px solid rgba(217, 119, 6, 0.25);
+      border-radius: var(--radius); padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 13px;
+    }
+    .banner button {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 8px 12px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .dir-bar {
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: center; gap: 8px;
+      background: var(--surface-alt); padding: 6px; border-radius: 12px; margin-bottom: 10px;
+    }
+    .dir-label { text-align: center; font-weight: 700; font-size: 14px; padding: 6px 4px; border-radius: 8px; }
+    .dir-label.active-src { background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .swap-btn {
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+
+    .tone-row { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-muted); font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    .input-wrap { position: relative; }
+    textarea {
+      width: 100%; min-height: 92px;
+      border: 1.5px solid var(--border); border-radius: 12px;
+      background: var(--bg); color: var(--text);
+      font-family: inherit; font-size: 17px;
+      padding: 12px 38px 12px 12px; resize: vertical; outline: none;
+    }
+    textarea:focus { border-color: var(--primary); }
+    .clear-btn {
+      position: absolute; top: 10px; right: 10px;
+      width: 26px; height: 26px; border-radius: 50%; border: none;
+      background: var(--surface-alt); color: var(--text-muted);
+      font-size: 14px; cursor: pointer; display: none; place-items: center;
+    }
+    .clear-btn.show { display: grid; }
+
+    .action-row { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 10px; }
+    .mic-btn {
+      height: 48px; padding: 0 16px; border-radius: 12px;
+      border: 1.5px solid var(--primary); background: var(--surface);
+      color: var(--primary); font-size: 15px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .mic-btn.listening {
+      background: var(--danger); border-color: var(--danger); color: #fff;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    .btn-primary {
+      height: 48px; border: none; border-radius: 12px;
+      background: var(--primary); color: var(--primary-fg);
+      font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .result-box { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 14px; display: none; }
+    .result-box.show { display: block; }
+    .result-main { font-size: 22px; font-weight: 800; line-height: 1.4; margin-bottom: 10px; word-break: keep-all; }
+    .back-box { background: var(--surface-alt); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
+    .back-box .lbl { font-weight: 700; color: var(--ok); margin-right: 6px; }
+    .note-line { margin-top: 4px; color: var(--text-muted); font-size: 12.5px; }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-sm {
+      padding: 8px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-sm.big { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .section-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface-alt); padding: 4px; border-radius: 12px;
+    }
+    .tab-btn {
+      padding: 10px; border: none; border-radius: 9px;
+      background: transparent; color: var(--text-muted);
+      font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    .phrase-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 640px) { .phrase-grid { grid-template-columns: 1fr 1fr; } }
+    .phrase-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px;
+      background: var(--bg); cursor: pointer; display: flex; justify-content: space-between; gap: 8px;
+    }
+    .phrase-ko { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .phrase-vi { font-size: 13.5px; color: var(--primary); font-weight: 600; }
+
+    .hist-item { border-bottom: 1px solid var(--border); padding: 10px 0; cursor: pointer; }
+    .hist-item:last-child { border-bottom: none; }
+    .hist-src { font-size: 13px; color: var(--text-muted); }
+    .hist-dst { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 460px; background: var(--surface);
+      border-radius: 18px; padding: 18px; border: 1px solid var(--border);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 18px; }
+    .guide-box { background: var(--surface-alt); border-radius: 12px; padding: 12px; font-size: 13px; margin: 10px 0 12px; }
+    .guide-box ol { margin: 6px 0 0; padding-left: 18px; }
+    .link-btn { display: inline-block; margin-top: 6px; color: var(--primary); font-weight: 700; text-decoration: underline; }
+    .field {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 14px; font-family: monospace;
+    }
+
+    .full-modal {
+      position: fixed; inset: 0; background: var(--primary); color: #fff;
+      display: none; flex-direction: column; justify-content: space-between;
+      padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); z-index: 200;
+    }
+    .full-modal.show { display: flex; }
+    .full-top { display: flex; justify-content: space-between; gap: 10px; }
+    .full-btn {
+      background: rgba(255,255,255,0.18); color: #fff;
+      border: 1px solid rgba(255,255,255,0.3); border-radius: 10px;
+      padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .full-center { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: transform 0.2s; }
+    .full-center.flipped { transform: rotate(180deg); }
+    .full-main-text { font-size: clamp(26px, 6.5vw, 42px); font-weight: 800; line-height: 1.35; word-break: keep-all; }
+    .full-sub-text { margin-top: 16px; font-size: 15px; opacity: 0.85; }
+
+    .toast {
+      position: fixed; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      background: #18201b; color: #fff; padding: 10px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 300; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div class="title-group">
+        <div class="title-badge">한↔베</div>
+        <div class="title-text">
+          <h1>현장 한-베 음성 번역기</h1>
+          <p>음성인식 · AI 통역 · 읽어주기</p>
+        </div>
+      </div>
+      <button class="key-btn" id="openKeyModalBtn" type="button">
+        <span class="dot" id="keyDot"></span>
+        <span id="keyBtnLabel">API 키 설정</span>
+      </button>
+    </header>
+
+    <div class="banner" id="keyBanner" style="display:none;">
+      <div><strong>AI 번역 키를 넣어주세요</strong>무료 Gemini 키 또는 GPT 키를 넣으면 음성 번역이 바로 돼요.</div>
+      <button type="button" id="bannerKeyBtn">키 넣기</button>
+    </div>
+
+    <section class="card">
+      <div class="dir-bar">
+        <div class="dir-label active-src" id="leftLang">🇰🇷 한국어</div>
+        <button class="swap-btn" id="swapBtn" type="button">⇄</button>
+        <div class="dir-label" id="rightLang">🇻🇳 베트남어</div>
+      </div>
+
+      <div class="tone-row" id="toneRow">
+        <button class="chip active" data-tone="work" type="button">작업 지시 (명확)</button>
+        <button class="chip" data-tone="soft" type="button">부드러운 부탁</button>
+        <button class="chip" data-tone="casual" type="button">친근한 말투</button>
+      </div>
+
+      <div class="input-wrap">
+        <textarea id="srcInput" placeholder="말하기 버튼을 누르거나 직접 입력하세요"></textarea>
+        <button class="clear-btn" id="clearInputBtn" type="button">✕</button>
+      </div>
+
+      <div class="action-row">
+        <button class="mic-btn" id="micBtn" type="button">🎙️ 말하기</button>
+        <button class="btn-primary" id="translateBtn" type="button">AI 번역하기</button>
+      </div>
+
+      <div class="result-box" id="resultBox">
+        <div class="result-main" id="resultMain"></div>
+        <div class="back-box">
+          <div><span class="lbl">의미 확인</span><span id="resultBack"></span></div>
+          <div class="note-line" id="resultNote"></div>
+        </div>
+        <div class="result-actions">
+          <button class="btn-sm big" id="speakBtn" type="button">🔊 읽어주기</button>
+          <button class="btn-sm" id="openFullBtn" type="button">크게 보기</button>
+          <button class="btn-sm" id="copyBtn" type="button">복사</button>
+          <button class="btn-sm" id="savePhraseBtn" type="button">자주 쓰는 말 저장</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-tabs">
+      <button class="tab-btn active" id="tabPhrases" type="button">현장 필수 말</button>
+      <button class="tab-btn" id="tabHistory" type="button">최근 기록</button>
+    </div>
+
+    <section class="card" id="phrasesSection">
+      <div class="phrase-grid" id="phraseGrid"></div>
+    </section>
+
+    <section class="card" id="historySection" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:13px; color:var(--text-muted);">누르면 크게 보여줄 수 있어요</span>
+        <button class="btn-sm" id="clearHistBtn" type="button">기록 비우기</button>
+      </div>
+      <div id="histList"></div>
+    </section>
+  </div>
+
+  <!-- Key Modal -->
+  <div class="modal-bg" id="keyModal">
+    <div class="modal">
+      <h2>AI 번역 키 설정</h2>
+      <p style="margin:0 0 10px; font-size:13px; color:var(--text-muted);">키는 이 브라우저에만 저장되고 외부 서버로 나가지 않아요.</p>
+      <div class="section-tabs" style="margin-bottom:12px;">
+        <button class="tab-btn active" id="provGeminiBtn" type="button">Gemini (무료)</button>
+        <button class="tab-btn" id="provOpenaiBtn" type="button">OpenAI GPT</button>
+      </div>
+      <div class="guide-box" id="guideGemini">
+        <strong>Google Gemini 무료 키 발급</strong>
+        <ol>
+          <li>Google AI Studio 로그인</li>
+          <li><strong>Create API key</strong> 클릭 후 <code>AIza...</code> 복사</li>
+        </ol>
+        <a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio 열기 ↗</a>
+      </div>
+      <div class="guide-box" id="guideOpenai" style="display:none;">
+        <strong>OpenAI GPT API 키 발급</strong>
+        <ol>
+          <li>OpenAI API 사이트 로그인 (크레딧 충전 필요)</li>
+          <li><strong>Create new secret key</strong> 클릭 후 <code>sk-...</code> 복사</li>
+        </ol>
+        <a class="link-btn" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API 키 열기 ↗</a>
+      </div>
+      <div id="currentKeyInfo" style="font-size:12.5px; color:var(--ok); margin-bottom:8px; display:none;"></div>
+      <input class="field" id="apiKeyInput" type="password" placeholder="AIza... 키 붙여넣기" autocomplete="off" />
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn-sm" id="closeKeyModalBtn" type="button" style="flex:1;">닫기</button>
+        <button class="btn-sm" id="deleteKeyBtn" type="button" style="color:var(--danger); display:none;">키 삭제</button>
+        <button class="btn-primary" id="saveKeyBtn" type="button" style="flex:2; height:40px; font-size:14px;">저장하고 사용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Modal -->
+  <div class="full-modal" id="fullModal">
+    <div class="full-top">
+      <div style="display:flex; gap:8px;">
+        <button class="full-btn" id="fullSpeakBtn" type="button">🔊 듣기</button>
+        <button class="full-btn" id="flipFullBtn" type="button">⇅ 뒤집기</button>
+      </div>
+      <button class="full-btn" id="closeFullBtn" type="button">닫기 ✕</button>
+    </div>
+    <div class="full-center" id="fullCenter">
+      <div class="full-main-text" id="fullMainText"></div>
+      <div class="full-sub-text" id="fullSubText"></div>
+    </div>
+    <div style="text-align:center; font-size:12px; opacity:0.75;">상대방에게 보여주세요</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_PHRASES = [
+      { ko: "이거 먼저 해주세요.", vi: "Làm cái này trước giúp tôi nhé." },
+      { ko: "작은 사이즈로 골라주세요.", vi: "Chọn loại nhỏ giúp tôi nhé." },
+      { ko: "상처 나지 않게 조심해서 담아주세요.", vi: "Xếp nhẹ tay để không bị dập nhé." },
+      { ko: "상태 안 좋은 건 따로 빼주세요.", vi: "Quả nào không đạt thì để riêng ra nhé." },
+      { ko: "잠깐만요, 이대로 하면 안 돼요.", vi: "Khoan đã, làm như vậy không được đâu." },
+      { ko: "제가 한 번 보여드릴게요.", vi: "Để tôi làm mẫu một lần cho xem nhé." },
+      { ko: "이해했나요? 모르면 꼭 물어보세요.", vi: "Hiểu chưa ạ? Không biết thì cứ hỏi nhé." },
+      { ko: "잠깐 쉬었다가 합시다.", vi: "Nghỉ giải lao một chút rồi làm tiếp nhé." },
+      { ko: "오늘 정말 수고 많으셨습니다!", vi: "Hôm nay mọi người vất vả rồi, cảm ơn nhé!" }
+    ];
+
+    const STORE_KEY = "vn_work_tr_v1";
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { provider: "gemini", geminiKey: "", openaiKey: "", customPhrases: [], history: [] };
+    }
+    function saveStore() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (_) {}
+    }
+
+    let store = loadStore();
+    let direction = "ko2vi";
+    let tone = "work";
+    let currentResult = null;
+    let isFlipped = false;
+    let modalProvider = store.provider || "gemini";
+    let recognition = null;
+    let isListening = false;
+
+    const $ = (id) => document.getElementById(id);
+    const mask = (k) => (!k || k.length < 8) ? "" : k.slice(0, 5) + "····" + k.slice(-4);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function activeKey() {
+      return store.provider === "openai" ? store.openaiKey : store.geminiKey;
+    }
+
+    function renderKeyModalProvider() {
+      const isOai = modalProvider === "openai";
+      $("provGeminiBtn").classList.toggle("active", !isOai);
+      $("provOpenaiBtn").classList.toggle("active", isOai);
+      $("guideGemini").style.display = isOai ? "none" : "block";
+      $("guideOpenai").style.display = isOai ? "block" : "none";
+      $("apiKeyInput").placeholder = isOai ? "sk-... 키 붙여넣기" : "AIza... 키 붙여넣기";
+      const k = isOai ? store.openaiKey : store.geminiKey;
+      if (k) {
+        $("currentKeyInfo").style.display = "block";
+        $("currentKeyInfo").textContent = "등록된 키: " + mask(k) + (store.provider === modalProvider ? " (현재 사용 중)" : "");
+        $("deleteKeyBtn").style.display = "inline-block";
+      } else {
+        $("currentKeyInfo").style.display = "none";
+        $("deleteKeyBtn").style.display = "none";
+      }
+    }
+
+    function renderKeyStatus() {
+      const has = !!activeKey();
+      $("keyDot").classList.toggle("ok", has);
+      $("keyBtnLabel").textContent = has ? (store.provider === "openai" ? "GPT 연결됨" : "Gemini 연결됨") : "API 키 설정";
+      $("keyBanner").style.display = has ? "none" : "flex";
+      renderKeyModalProvider();
+    }
+
+    function renderPhrases() {
+      const grid = $("phraseGrid");
+      grid.innerHTML = "";
+      const all = [...(store.customPhrases || []).map((p, i) => ({ ...p, customIdx: i })), ...DEFAULT_PHRASES];
+      all.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "phrase-item";
+        card.innerHTML = `<div style="flex:1; min-width:0;"><div class="phrase-ko"></div><div class="phrase-vi"></div></div>`;
+        card.querySelector(".phrase-ko").textContent = p.ko;
+        card.querySelector(".phrase-vi").textContent = p.vi;
+        card.addEventListener("click", () => openFull(p.vi, p.ko, "vi-VN"));
+        if (p.customIdx !== undefined) {
+          const del = document.createElement("button");
+          del.textContent = "✕";
+          del.style.cssText = "border:none;background:transparent;color:var(--text-muted);font-size:16px;cursor:pointer;";
+          del.addEventListener("click", (e) => {
+            e.stopPropagation();
+            store.customPhrases.splice(p.customIdx, 1);
+            saveStore();
+            renderPhrases();
+          });
+          card.appendChild(del);
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function renderHistory() {
+      const el = $("histList");
+      const list = store.history || [];
+      if (!list.length) {
+        el.innerHTML = '<div style="font-size:13px; color:var(--text-muted); padding:10px 0;">아직 번역 기록이 없어요.</div>';
+        return;
+      }
+      el.innerHTML = "";
+      list.forEach((h) => {
+        const row = document.createElement("div");
+        row.className = "hist-item";
+        row.innerHTML = `<div class="hist-src"></div><div class="hist-dst"></div>`;
+        row.querySelector(".hist-src").textContent = h.src;
+        row.querySelector(".hist-dst").textContent = h.dst;
+        row.addEventListener("click", () => openFull(h.dst, h.src, h.direction === "ko2vi" ? "vi-VN" : "ko-KR"));
+        el.appendChild(row);
+      });
+    }
+
+    function speakText(text, lang) {
+      if (!("speechSynthesis" in window)) {
+        showToast("이 브라우저는 음성 읽기를 지원하지 않아요");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+
+    let fullLang = "vi-VN";
+    function openFull(mainText, subText, lang) {
+      $("fullMainText").textContent = mainText;
+      $("fullSubText").textContent = subText || "";
+      fullLang = lang || "vi-VN";
+      isFlipped = false;
+      $("fullCenter").classList.remove("flipped");
+      $("fullModal").classList.add("show");
+    }
+
+    // Speech Recognition
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    $("micBtn").addEventListener("click", () => {
+      if (!SpeechRec) {
+        showToast("이 브라우저는 음성인식을 지원하지 않아요. 키보드 마이크를 써주세요!");
+        return;
+      }
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = direction === "ko2vi" ? "ko-KR" : "vi-VN";
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isListening = true;
+          $("micBtn").classList.add("listening");
+          $("micBtn").textContent = "⏹️ 듣는 중...";
+        };
+        recognition.onresult = (e) => {
+          let transcript = "";
+          for (let i = 0; i < e.results.length; i++) {
+            transcript += e.results[i][0].transcript;
+          }
+          $("srcInput").value = transcript;
+          $("clearInputBtn").classList.toggle("show", transcript.length > 0);
+        };
+        recognition.onerror = (e) => {
+          if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+            showToast("마이크 권한이 거부되었거나 https 주소가 필요해요");
+          } else if (e.error !== "aborted") {
+            showToast("음성인식 오류: " + e.error);
+          }
+        };
+        recognition.onend = () => {
+          isListening = false;
+          $("micBtn").classList.remove("listening");
+          $("micBtn").textContent = "🎙️ 말하기";
+          if ($("srcInput").value.trim() && activeKey()) {
+            runTranslate();
+          }
+        };
+        recognition.start();
+      } catch (err) {
+        showToast("음성인식을 시작할 수 없어요 (크롬에서 열어주세요)");
+      }
+    });
+
+    async function runTranslate() {
+      const text = $("srcInput").value.trim();
+      if (!text) return showToast("번역할 말을 입력해 주세요");
+      const apiKey = activeKey();
+      if (!apiKey) {
+        $("keyModal").classList.add("show");
+        return showToast("먼저 API 키를 넣어주세요");
+      }
+
+      const btn = $("translateBtn");
+      btn.disabled = true;
+      btn.textContent = "AI 번역 중...";
+
+      const toneDesc = {
+        work: "현장 작업 지시 (명확하고 정중하며 오해 없는 실무 표현)",
+        soft: "부드러운 부탁/배려",
+        casual: "친근한 현장 대화",
+      }[tone];
+
+      const prompt = direction === "ko2vi"
+        ? `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n말투: ${toneDesc}\n한국어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"베트남어 번역문","back_translation":"한국어 역번역(오역 확인용)","note":"호칭/뉘앙스 팁 1줄 또는 빈 문자열"}`
+        : `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n베트남어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"자연스러운 한국어 번역문","back_translation":"베트남어 핵심 의도 확인 질문","note":"주의점 1줄 또는 빈 문자열"}`;
+
+      try {
+        let parsed;
+        if (store.provider === "openai") {
+          const res = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: "gpt-4o-mini",
+              temperature: 0.2,
+              response_format: { type: "json_object" },
+              messages: [{ role: "user", content: prompt }]
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || "OpenAI 오류");
+          parsed = JSON.parse(data.choices[0].message.content);
+        } else {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || "Gemini 오류");
+          parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+        }
+
+        currentResult = {
+          direction,
+          src: text,
+          dst: (parsed.translation || "").trim(),
+          back: (parsed.back_translation || "").trim(),
+          note: (parsed.note || "").trim()
+        };
+        $("resultMain").textContent = currentResult.dst;
+        $("resultBack").textContent = currentResult.back || "-";
+        $("resultNote").textContent = currentResult.note ? "💡 " + currentResult.note : "";
+        $("resultNote").style.display = currentResult.note ? "block" : "none";
+        $("resultBox").classList.add("show");
+
+        store.history = [currentResult, ...(store.history || [])].slice(0, 20);
+        saveStore();
+        renderHistory();
+      } catch (err) {
+        showToast(err.message || "번역 실패");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "AI 번역하기";
+      }
+    }
+
+    $("translateBtn").addEventListener("click", runTranslate);
+
+    $("swapBtn").addEventListener("click", () => {
+      direction = direction === "ko2vi" ? "vi2ko" : "ko2vi";
+      $("leftLang").textContent = direction === "ko2vi" ? "🇰🇷 한국어" : "🇻🇳 베트남어";
+      $("rightLang").textContent = direction === "ko2vi" ? "🇻🇳 베트남어" : "🇰🇷 한국어";
+      $("toneRow").style.display = direction === "ko2vi" ? "flex" : "none";
+    });
+
+    $("toneRow").addEventListener("click", (e) => {
+      const b = e.target.closest(".chip");
+      if (!b) return;
+      tone = b.dataset.tone;
+      $("toneRow").querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === b));
+    });
+
+    $("srcInput").addEventListener("input", () => $("clearInputBtn").classList.toggle("show", $("srcInput").value.length > 0));
+    $("clearInputBtn").addEventListener("click", () => { $("srcInput").value = ""; $("clearInputBtn").classList.remove("show"); });
+
+    $("speakBtn").addEventListener("click", () => {
+      if (currentResult) speakText(currentResult.dst, currentResult.direction === "ko2vi" ? "vi-VN" : "ko-KR");
+    });
+    $("openFullBtn").addEventListener("click", () => {
+      if (currentResult) openFull(currentResult.dst, currentResult.src, currentResult.direction === "ko2vi" ? "vi-VN" : "ko-KR");
+    });
+    $("copyBtn").addEventListener("click", async () => {
+      if (!currentResult) return;
+      try { await navigator.clipboard.writeText(currentResult.dst); showToast("복사했어요"); }
+      catch (_) { showToast("번역문을 길게 눌러 복사하세요"); }
+    });
+    $("savePhraseBtn").addEventListener("click", () => {
+      if (!currentResult) return;
+      const ko = currentResult.direction === "ko2vi" ? currentResult.src : currentResult.dst;
+      const vi = currentResult.direction === "ko2vi" ? currentResult.dst : currentResult.src;
+      store.customPhrases = [{ ko, vi }, ...(store.customPhrases || [])];
+      saveStore();
+      renderPhrases();
+      showToast("저장했어요");
+    });
+
+    $("tabPhrases").addEventListener("click", () => {
+      $("tabPhrases").classList.add("active"); $("tabHistory").classList.remove("active");
+      $("phrasesSection").style.display = "block"; $("historySection").style.display = "none";
+    });
+    $("tabHistory").addEventListener("click", () => {
+      $("tabHistory").classList.add("active"); $("tabPhrases").classList.remove("active");
+      $("historySection").style.display = "block"; $("phrasesSection").style.display = "none";
+    });
+    $("clearHistBtn").addEventListener("click", () => { store.history = []; saveStore(); renderHistory(); });
+
+    const openKeyModal = () => { modalProvider = store.provider || "gemini"; renderKeyModalProvider(); $("keyModal").classList.add("show"); };
+    $("openKeyModalBtn").addEventListener("click", openKeyModal);
+    $("bannerKeyBtn").addEventListener("click", openKeyModal);
+    $("closeKeyModalBtn").addEventListener("click", () => $("keyModal").classList.remove("show"));
+    $("provGeminiBtn").addEventListener("click", () => {
+      modalProvider = "gemini";
+      if (store.geminiKey) { store.provider = "gemini"; saveStore(); renderKeyStatus(); }
+      else renderKeyModalProvider();
+    });
+    $("provOpenaiBtn").addEventListener("click", () => {
+      modalProvider = "openai";
+      if (store.openaiKey) { store.provider = "openai"; saveStore(); renderKeyStatus(); }
+      else renderKeyModalProvider();
+    });
+    $("saveKeyBtn").addEventListener("click", () => {
+      const k = $("apiKeyInput").value.trim();
+      if (!k) return showToast("API 키를 입력하세요");
+      if (modalProvider === "openai") store.openaiKey = k; else store.geminiKey = k;
+      store.provider = modalProvider;
+      saveStore();
+      $("apiKeyInput").value = "";
+      $("keyModal").classList.remove("show");
+      renderKeyStatus();
+      showToast("저장했어요!");
+    });
+    $("deleteKeyBtn").addEventListener("click", () => {
+      if (modalProvider === "openai") store.openaiKey = ""; else store.geminiKey = "";
+      saveStore();
+      $("keyModal").classList.remove("show");
+      renderKeyStatus();
+      showToast("삭제했어요");
+    });
+
+    $("closeFullBtn").addEventListener("click", () => $("fullModal").classList.remove("show"));
+    $("flipFullBtn").addEventListener("click", () => { isFlipped = !isFlipped; $("fullCenter").classList.toggle("flipped", isFlipped); });
+    $("fullSpeakBtn").addEventListener("click", () => speakText($("fullMainText").textContent, fullLang));
+
+    renderKeyStatus();
+    renderPhrases();
+    renderHistory();
+  </script>
+</body>
+</html>
