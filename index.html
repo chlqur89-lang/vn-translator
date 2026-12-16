@@ -579,7 +579,7 @@
       return store.provider === "openai" ? store.openaiKey : store.geminiKey;
     }
 
-    async function aiTranslate(text, dir, toneVal) {
+    async function aiTranslate(text, dir, toneVal, isChat) {
       const apiKey = activeKey();
       if (!apiKey) throw new Error("먼저 설정에서 AI API 키를 넣어주세요");
 
@@ -589,9 +589,16 @@
         casual: "친근한 현장 대화",
       }[toneVal || "work"];
 
-      const prompt = dir === "ko2vi"
-        ? `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n말투: ${toneDesc}\n한국어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"베트남어 번역문","back_translation":"한국어 역번역(오역 확인용)","note":"호칭/뉘앙스 팁 1줄 또는 빈 문자열"}`
-        : `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n베트남어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"자연스러운 한국어 번역문","back_translation":"베트남어 핵심 의도 확인 질문","note":"주의점 1줄 또는 빈 문자열"}`;
+      let prompt;
+      if (isChat) {
+        prompt = dir === "ko2vi"
+          ? `한국 농장·현장 한-베 통역사로서 아래 한국어를 자연스러운 베트남어로만 번역하세요. 설명 없이 JSON {"translation":"..."} 만 출력:\n${text}`
+          : `한국 농장·현장 한-베 통역사로서 아래 베트남어를 자연스러운 한국어로만 번역하세요. 설명 없이 JSON {"translation":"..."} 만 출력:\n${text}`;
+      } else {
+        prompt = dir === "ko2vi"
+          ? `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n말투: ${toneDesc}\n한국어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"베트남어 번역문","back_translation":"한국어 역번역(오역 확인용)","note":"호칭/뉘앙스 팁 1줄 또는 빈 문자열"}`
+          : `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n베트남어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"자연스러운 한국어 번역문","back_translation":"베트남어 핵심 의도 확인 질문","note":"주의점 1줄 또는 빈 문자열"}`;
+      }
 
       if (store.provider === "openai") {
         const res = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -618,14 +625,22 @@
             })
           });
           const d = await r.json();
-          return { ok: r.ok, status: r.status, data: d };
+          return { ok: r.ok, status: r.status, data: d, modelId };
         };
 
-        const candidates = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+        const baseCandidates = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+        const candidates = store.geminiModel
+          ? [store.geminiModel, ...baseCandidates.filter((m) => m !== store.geminiModel)]
+          : baseCandidates;
+
         let resObj = null;
         for (const m of candidates) {
           resObj = await tryGeminiModel(m);
-          if (resObj.ok || resObj.status === 401 || resObj.status === 403 || resObj.status === 429) break;
+          if (resObj.ok) {
+            if (store.geminiModel !== m) { store.geminiModel = m; saveStore(); }
+            break;
+          }
+          if (resObj.status === 401 || resObj.status === 403 || resObj.status === 429) break;
         }
         if (!resObj.ok && resObj.status !== 401 && resObj.status !== 403 && resObj.status !== 429) {
           const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
@@ -636,7 +651,9 @@
             (x.supportedGenerationMethods || []).includes("generateContent")
           );
           if (found) {
-            resObj = await tryGeminiModel(found.name.replace(/^models\//, ""));
+            const mId = found.name.replace(/^models\//, "");
+            resObj = await tryGeminiModel(mId);
+            if (resObj.ok) { store.geminiModel = mId; saveStore(); }
           }
         }
         if (!resObj.ok) throw new Error(resObj.data.error?.message || "Gemini 오류");
@@ -963,7 +980,7 @@
       const myRole = store.chatRole || "ko";
       const dir = myRole === "ko" ? "ko2vi" : "vi2ko";
       try {
-        const parsed = await aiTranslate(txt, dir, "work");
+        const parsed = await aiTranslate(txt, dir, "work", true);
         const dst = (parsed.translation || "").trim();
         const msgObj = {
           sender: myRole,
