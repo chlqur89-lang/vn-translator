@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>현장 한-베 음성 번역기</title>
+  <title>현장 한-베 음성 번역기 & 채팅</title>
   <style>
     :root {
       --bg: #f6f5f0;
@@ -19,7 +19,9 @@
       --accent-fg: #92400e;
       --ok: #15803d;
       --danger: #dc2626;
-      --danger-soft: #fee2e2;
+      --mine-bg: #1b4332;
+      --mine-fg: #ffffff;
+      --other-bg: #ffffff;
       --shadow: 0 2px 10px rgba(24, 32, 27, 0.06);
       --radius: 16px;
     }
@@ -39,7 +41,9 @@
         --accent-fg: #fcd34d;
         --ok: #4ade80;
         --danger: #f87171;
-        --danger-soft: #3a1717;
+        --mine-bg: #23533d;
+        --mine-fg: #f1f3f0;
+        --other-bg: #242d28;
         --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       }
     }
@@ -52,7 +56,7 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif;
       line-height: 1.45;
-      padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+      padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
     }
 
     .wrap {
@@ -60,7 +64,7 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .header {
@@ -76,28 +80,40 @@
       background: var(--primary); color: var(--primary-fg);
       display: grid; place-items: center; font-weight: 800; font-size: 13px;
     }
-    .title-text h1 { margin: 0; font-size: 18px; font-weight: 800; }
-    .title-text p { margin: 0; font-size: 12px; color: var(--text-muted); }
+    .title-text h1 { margin: 0; font-size: 17px; font-weight: 800; }
+    .title-text p { margin: 0; font-size: 11.5px; color: var(--text-muted); }
 
     .key-btn {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 12px; border-radius: 999px;
+      padding: 7px 12px; border-radius: 999px;
       border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+      color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
     .dot.ok { background: var(--ok); }
 
+    /* Top Mode Tabs */
+    .mode-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface-alt); padding: 4px; border-radius: 12px;
+    }
+    .tab-btn {
+      padding: 10px 8px; border: none; border-radius: 9px;
+      background: transparent; color: var(--text-muted);
+      font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
     .banner {
       background: var(--accent-soft); color: var(--accent-fg);
       border: 1px solid rgba(217, 119, 6, 0.25);
-      border-radius: var(--radius); padding: 12px 14px;
+      border-radius: var(--radius); padding: 11px 14px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       font-size: 13px;
     }
     .banner button {
       background: var(--accent); color: #fff; border: none; border-radius: 10px;
-      padding: 8px 12px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+      padding: 7px 12px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
     }
 
     .card {
@@ -132,7 +148,7 @@
 
     .input-wrap { position: relative; }
     textarea {
-      width: 100%; min-height: 92px;
+      width: 100%; min-height: 86px;
       border: 1.5px solid var(--border); border-radius: 12px;
       background: var(--bg); color: var(--text);
       font-family: inherit; font-size: 17px;
@@ -149,10 +165,10 @@
 
     .action-row { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 10px; }
     .mic-btn {
-      height: 48px; padding: 0 16px; border-radius: 12px;
+      height: 46px; padding: 0 14px; border-radius: 12px;
       border: 1.5px solid var(--primary); background: var(--surface);
-      color: var(--primary); font-size: 15px; font-weight: 700;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      color: var(--primary); font-size: 14.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
     }
     .mic-btn.listening {
       background: var(--danger); border-color: var(--danger); color: #fff;
@@ -165,9 +181,9 @@
     }
 
     .btn-primary {
-      height: 48px; border: none; border-radius: 12px;
+      height: 46px; border: none; border-radius: 12px;
       background: var(--primary); color: var(--primary-fg);
-      font-size: 16px; font-weight: 700; cursor: pointer;
+      font-size: 15.5px; font-weight: 700; cursor: pointer;
     }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -185,17 +201,6 @@
     }
     .btn-sm.big { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-    .section-tabs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: var(--surface-alt); padding: 4px; border-radius: 12px;
-    }
-    .tab-btn {
-      padding: 10px; border: none; border-radius: 9px;
-      background: transparent; color: var(--text-muted);
-      font-weight: 700; font-size: 14px; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-
     .phrase-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
     @media (min-width: 640px) { .phrase-grid { grid-template-columns: 1fr 1fr; } }
     .phrase-item {
@@ -209,6 +214,72 @@
     .hist-item:last-child { border-bottom: none; }
     .hist-src { font-size: 13px; color: var(--text-muted); }
     .hist-dst { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+    /* Chat View */
+    .chat-top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .role-pill {
+      display: inline-flex; background: var(--surface-alt); padding: 3px; border-radius: 10px; gap: 3px;
+    }
+    .role-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .role-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    .chat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      height: 52vh;
+      min-height: 280px;
+      max-height: 520px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-row { display: flex; flex-direction: column; max-width: 85%; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 15.5px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .msg-row.mine .bubble { background: var(--mine-bg); color: var(--mine-fg); border-bottom-right-radius: 4px; }
+    .msg-row.other .bubble { background: var(--other-bg); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .bubble-sub {
+      font-size: 12.5px;
+      opacity: 0.8;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(128,128,128,0.25);
+    }
+    .msg-meta {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--text-muted); margin-top: 3px;
+    }
+    .msg-speak {
+      border: none; background: transparent; color: var(--primary);
+      font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 4px;
+    }
+
+    .chat-input-bar {
+      display: flex; gap: 6px; margin-top: 10px; align-items: flex-end;
+    }
+    .chat-input-bar input {
+      flex: 1; height: 44px; padding: 0 12px;
+      border-radius: 12px; border: 1.5px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 15.5px; outline: none;
+    }
+    .chat-input-bar input:focus { border-color: var(--primary); }
 
     .modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.55);
@@ -227,7 +298,7 @@
     .field {
       width: 100%; padding: 11px 12px; border-radius: 10px;
       border: 1.5px solid var(--border); background: var(--bg);
-      color: var(--text); font-size: 14px; font-family: monospace;
+      color: var(--text); font-size: 13.5px; font-family: monospace;
     }
 
     .full-modal {
@@ -262,105 +333,148 @@
       <div class="title-group">
         <div class="title-badge">한↔베</div>
         <div class="title-text">
-          <h1>현장 한-베 음성 번역기</h1>
-          <p>음성인식 · AI 통역 · 읽어주기</p>
+          <h1>현장 한-베 번역 & 채팅</h1>
+          <p id="subTitle">음성인식 · AI 통역 · 실시간 메신저</p>
         </div>
       </div>
       <button class="key-btn" id="openKeyModalBtn" type="button">
         <span class="dot" id="keyDot"></span>
-        <span id="keyBtnLabel">API 키 설정</span>
+        <span id="keyBtnLabel">설정</span>
       </button>
     </header>
 
+    <div class="mode-tabs">
+      <button class="tab-btn active" id="modeTransBtn" type="button">🎙️ 번역기</button>
+      <button class="tab-btn" id="modeChatBtn" type="button">💬 실시간 채팅</button>
+    </div>
+
     <div class="banner" id="keyBanner" style="display:none;">
-      <div><strong>AI 번역 키를 넣어주세요</strong>무료 Gemini 키 또는 GPT 키를 넣으면 음성 번역이 바로 돼요.</div>
+      <div><strong>AI 번역 키를 넣어주세요</strong>무료 Gemini 키 또는 GPT 키를 넣으면 바로 돼요.</div>
       <button type="button" id="bannerKeyBtn">키 넣기</button>
     </div>
 
-    <section class="card">
-      <div class="dir-bar">
-        <div class="dir-label active-src" id="leftLang">🇰🇷 한국어</div>
-        <button class="swap-btn" id="swapBtn" type="button">⇄</button>
-        <div class="dir-label" id="rightLang">🇻🇳 베트남어</div>
-      </div>
-
-      <div class="tone-row" id="toneRow">
-        <button class="chip active" data-tone="work" type="button">작업 지시 (명확)</button>
-        <button class="chip" data-tone="soft" type="button">부드러운 부탁</button>
-        <button class="chip" data-tone="casual" type="button">친근한 말투</button>
-      </div>
-
-      <div class="input-wrap">
-        <textarea id="srcInput" placeholder="말하기 버튼을 누르거나 직접 입력하세요"></textarea>
-        <button class="clear-btn" id="clearInputBtn" type="button">✕</button>
-      </div>
-
-      <div class="action-row">
-        <button class="mic-btn" id="micBtn" type="button">🎙️ 말하기</button>
-        <button class="btn-primary" id="translateBtn" type="button">AI 번역하기</button>
-      </div>
-
-      <div class="result-box" id="resultBox">
-        <div class="result-main" id="resultMain"></div>
-        <div class="back-box">
-          <div><span class="lbl">의미 확인</span><span id="resultBack"></span></div>
-          <div class="note-line" id="resultNote"></div>
+    <!-- TRANSLATOR VIEW -->
+    <div id="transView" style="display:flex; flex-direction:column; gap:12px;">
+      <section class="card">
+        <div class="dir-bar">
+          <div class="dir-label active-src" id="leftLang">🇰🇷 한국어</div>
+          <button class="swap-btn" id="swapBtn" type="button">⇄</button>
+          <div class="dir-label" id="rightLang">🇻🇳 베트남어</div>
         </div>
-        <div class="result-actions">
-          <button class="btn-sm big" id="speakBtn" type="button">🔊 읽어주기</button>
-          <button class="btn-sm" id="openFullBtn" type="button">크게 보기</button>
-          <button class="btn-sm" id="copyBtn" type="button">복사</button>
-          <button class="btn-sm" id="savePhraseBtn" type="button">자주 쓰는 말 저장</button>
-        </div>
-      </div>
-    </section>
 
-    <div class="section-tabs">
-      <button class="tab-btn active" id="tabPhrases" type="button">현장 필수 말</button>
-      <button class="tab-btn" id="tabHistory" type="button">최근 기록</button>
+        <div class="tone-row" id="toneRow">
+          <button class="chip active" data-tone="work" type="button">작업 지시 (명확)</button>
+          <button class="chip" data-tone="soft" type="button">부드러운 부탁</button>
+          <button class="chip" data-tone="casual" type="button">친근한 말투</button>
+        </div>
+
+        <div class="input-wrap">
+          <textarea id="srcInput" placeholder="말하기 버튼을 누르거나 직접 입력하세요"></textarea>
+          <button class="clear-btn" id="clearInputBtn" type="button">✕</button>
+        </div>
+
+        <div class="action-row">
+          <button class="mic-btn" id="micBtn" type="button">🎙️ 말하기</button>
+          <button class="btn-primary" id="translateBtn" type="button">AI 번역하기</button>
+        </div>
+
+        <div class="result-box" id="resultBox">
+          <div class="result-main" id="resultMain"></div>
+          <div class="back-box">
+            <div><span class="lbl">의미 확인</span><span id="resultBack"></span></div>
+            <div class="note-line" id="resultNote"></div>
+          </div>
+          <div class="result-actions">
+            <button class="btn-sm big" id="speakBtn" type="button">🔊 읽어주기</button>
+            <button class="btn-sm" id="openFullBtn" type="button">크게 보기</button>
+            <button class="btn-sm" id="copyBtn" type="button">복사</button>
+            <button class="btn-sm" id="savePhraseBtn" type="button">자주 쓰는 말 저장</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="mode-tabs">
+        <button class="tab-btn active" id="tabPhrases" type="button">현장 필수 말</button>
+        <button class="tab-btn" id="tabHistory" type="button">최근 기록</button>
+      </div>
+
+      <section class="card" id="phrasesSection">
+        <div class="phrase-grid" id="phraseGrid"></div>
+      </section>
+
+      <section class="card" id="historySection" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:13px; color:var(--text-muted);">누르면 크게 보여줄 수 있어요</span>
+          <button class="btn-sm" id="clearHistBtn" type="button">기록 비우기</button>
+        </div>
+        <div id="histList"></div>
+      </section>
     </div>
 
-    <section class="card" id="phrasesSection">
-      <div class="phrase-grid" id="phraseGrid"></div>
-    </section>
+    <!-- CHAT VIEW -->
+    <div id="chatView" style="display:none; flex-direction:column; gap:10px;">
+      <section class="card" style="padding:12px;">
+        <div class="chat-top-bar">
+          <div class="role-pill">
+            <button class="role-btn active" id="roleKoBtn" type="button">🇰🇷 나 (한국어)</button>
+            <button class="role-btn" id="roleViBtn" type="button">🇻🇳 상대 (Tiếng Việt)</button>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span id="chatConnBadge" style="font-size:12px; color:var(--text-muted);">연결 대기</span>
+            <button class="btn-sm" id="copyInviteBtn" type="button">상대 초대링크 복사</button>
+          </div>
+        </div>
 
-    <section class="card" id="historySection" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size:13px; color:var(--text-muted);">누르면 크게 보여줄 수 있어요</span>
-        <button class="btn-sm" id="clearHistBtn" type="button">기록 비우기</button>
-      </div>
-      <div id="histList"></div>
-    </section>
+        <div id="dbNeedNotice" class="banner" style="display:none; margin-bottom:10px;">
+          <div><strong>실시간 채팅 연결 필요</strong>설정에서 Firebase DB 주소와 방 코드를 넣어주세요.</div>
+          <button type="button" id="openDbConfigBtn">DB 설정</button>
+        </div>
+
+        <div class="chat-box" id="chatBox"></div>
+
+        <div class="chat-input-bar">
+          <button class="mic-btn" id="chatMicBtn" type="button" style="height:44px; padding:0 12px;">🎙️</button>
+          <input id="chatInput" type="text" placeholder="메시지를 입력하세요..." />
+          <button class="btn-primary" id="chatSendBtn" type="button" style="height:44px; padding:0 16px;">전송</button>
+        </div>
+      </section>
+    </div>
   </div>
 
-  <!-- Key Modal -->
+  <!-- Settings Modal -->
   <div class="modal-bg" id="keyModal">
     <div class="modal">
-      <h2>AI 번역 키 설정</h2>
-      <p style="margin:0 0 10px; font-size:13px; color:var(--text-muted);">키는 이 브라우저에만 저장되고 외부 서버로 나가지 않아요.</p>
-      <div class="section-tabs" style="margin-bottom:12px;">
+      <h2>AI 키 & 채팅 DB 설정</h2>
+      <div class="mode-tabs" style="margin-bottom:12px;">
         <button class="tab-btn active" id="provGeminiBtn" type="button">Gemini (무료)</button>
         <button class="tab-btn" id="provOpenaiBtn" type="button">OpenAI GPT</button>
       </div>
       <div class="guide-box" id="guideGemini">
-        <strong>Google Gemini 무료 키 발급</strong>
+        <strong>Google Gemini 무료 키</strong>
         <ol>
-          <li>Google AI Studio 로그인</li>
-          <li><strong>Create API key</strong> 클릭 후 <code>AIza...</code> 복사</li>
+          <li>Google AI Studio에서 <strong>Create API key</strong></li>
+          <li><code>AIza...</code> 키 복사 후 아래 입력</li>
         </ol>
         <a class="link-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio 열기 ↗</a>
       </div>
       <div class="guide-box" id="guideOpenai" style="display:none;">
-        <strong>OpenAI GPT API 키 발급</strong>
+        <strong>OpenAI GPT API 키</strong>
         <ol>
-          <li>OpenAI API 사이트 로그인 (크레딧 충전 필요)</li>
-          <li><strong>Create new secret key</strong> 클릭 후 <code>sk-...</code> 복사</li>
+          <li>OpenAI API 사이트에서 키 생성 (크레딧 필요)</li>
+          <li><code>sk-...</code> 키 복사 후 아래 입력</li>
         </ol>
         <a class="link-btn" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API 키 열기 ↗</a>
       </div>
-      <div id="currentKeyInfo" style="font-size:12.5px; color:var(--ok); margin-bottom:8px; display:none;"></div>
+      <div id="currentKeyInfo" style="font-size:12.5px; color:var(--ok); margin-bottom:6px; display:none;"></div>
       <input class="field" id="apiKeyInput" type="password" placeholder="AIza... 키 붙여넣기" autocomplete="off" />
-      <div style="display:flex; gap:8px; margin-top:12px;">
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
+        <strong style="font-size:13.5px; display:block; margin-bottom:6px;">💬 실시간 채팅방 설정 (선택)</strong>
+        <input class="field" id="dbUrlInput" type="text" placeholder="Firebase DB 주소 (https://...-rtdb.firebasedatabase.app)" style="margin-bottom:6px;" />
+        <input class="field" id="roomInput" type="text" placeholder="방 이름 (예: farm-1)" />
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:14px;">
         <button class="btn-sm" id="closeKeyModalBtn" type="button" style="flex:1;">닫기</button>
         <button class="btn-sm" id="deleteKeyBtn" type="button" style="color:var(--danger); display:none;">키 삭제</button>
         <button class="btn-primary" id="saveKeyBtn" type="button" style="flex:2; height:40px; font-size:14px;">저장하고 사용</button>
@@ -387,6 +501,9 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const DEFAULT_DB_URL = "https://massage-a4c89-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const DEFAULT_ROOM = "farm-1";
+
     const DEFAULT_PHRASES = [
       { ko: "이거 먼저 해주세요.", vi: "Làm cái này trước giúp tôi nhé." },
       { ko: "작은 사이즈로 골라주세요.", vi: "Chọn loại nhỏ giúp tôi nhé." },
@@ -399,19 +516,44 @@
       { ko: "오늘 정말 수고 많으셨습니다!", vi: "Hôm nay mọi người vất vả rồi, cảm ơn nhé!" }
     ];
 
-    const STORE_KEY = "vn_work_tr_v1";
+    const STORE_KEY = "vn_work_tr_v2";
     function loadStore() {
       try {
-        const raw = localStorage.getItem(STORE_KEY);
+        const raw = localStorage.getItem(STORE_KEY) || localStorage.getItem("vn_work_tr_v1");
         if (raw) return JSON.parse(raw);
       } catch (_) {}
-      return { provider: "gemini", geminiKey: "", openaiKey: "", customPhrases: [], history: [] };
+      return { provider: "gemini", geminiKey: "", openaiKey: "", dbUrl: DEFAULT_DB_URL, room: DEFAULT_ROOM, chatRole: "ko", customPhrases: [], history: [] };
     }
     function saveStore() {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (_) {}
     }
 
     let store = loadStore();
+    if (!store.dbUrl && DEFAULT_DB_URL) store.dbUrl = DEFAULT_DB_URL;
+    if (!store.room) store.room = DEFAULT_ROOM;
+    if (!store.chatRole) store.chatRole = "ko";
+
+    // Parse invite hash/query if opened via invite link
+    (function checkInvite() {
+      try {
+        const params = new URLSearchParams(location.search);
+        if (location.hash.startsWith("#cfg=")) {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(5)))));
+          if (decoded.p) store.provider = decoded.p;
+          if (decoded.gk) store.geminiKey = decoded.gk;
+          if (decoded.ok) store.openaiKey = decoded.ok;
+          if (decoded.db) store.dbUrl = decoded.db;
+          if (decoded.rm) store.room = decoded.rm;
+          if (decoded.rl) store.chatRole = decoded.rl;
+          saveStore();
+          history.replaceState(null, "", location.pathname + location.search);
+        } else if (params.get("role")) {
+          store.chatRole = params.get("role") === "vi" ? "vi" : "ko";
+          saveStore();
+        }
+      } catch (_) {}
+    })();
+
     let direction = "ko2vi";
     let tone = "work";
     let currentResult = null;
@@ -419,6 +561,8 @@
     let modalProvider = store.provider || "gemini";
     let recognition = null;
     let isListening = false;
+    let chatEventSource = null;
+    let chatMessages = {};
 
     const $ = (id) => document.getElementById(id);
     const mask = (k) => (!k || k.length < 8) ? "" : k.slice(0, 5) + "····" + k.slice(-4);
@@ -428,11 +572,76 @@
       t.textContent = msg;
       t.classList.add("show");
       clearTimeout(t._tid);
-      t._tid = setTimeout(() => t.classList.remove("show"), 2400);
+      t._tid = setTimeout(() => t.classList.remove("show"), 2600);
     }
 
     function activeKey() {
       return store.provider === "openai" ? store.openaiKey : store.geminiKey;
+    }
+
+    async function aiTranslate(text, dir, toneVal) {
+      const apiKey = activeKey();
+      if (!apiKey) throw new Error("먼저 설정에서 AI API 키를 넣어주세요");
+
+      const toneDesc = {
+        work: "현장 작업 지시 (명확하고 정중하며 오해 없는 실무 표현)",
+        soft: "부드러운 부탁/배려",
+        casual: "친근한 현장 대화",
+      }[toneVal || "work"];
+
+      const prompt = dir === "ko2vi"
+        ? `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n말투: ${toneDesc}\n한국어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"베트남어 번역문","back_translation":"한국어 역번역(오역 확인용)","note":"호칭/뉘앙스 팁 1줄 또는 빈 문자열"}`
+        : `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n베트남어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"자연스러운 한국어 번역문","back_translation":"베트남어 핵심 의도 확인 질문","note":"주의점 1줄 또는 빈 문자열"}`;
+
+      if (store.provider === "openai") {
+        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            temperature: 0.2,
+            response_format: { type: "json_object" },
+            messages: [{ role: "user", content: prompt }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "OpenAI 오류");
+        return JSON.parse(data.choices[0].message.content);
+      } else {
+        const tryGeminiModel = async (modelId) => {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+            })
+          });
+          const d = await r.json();
+          return { ok: r.ok, status: r.status, data: d };
+        };
+
+        const candidates = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+        let resObj = null;
+        for (const m of candidates) {
+          resObj = await tryGeminiModel(m);
+          if (resObj.ok || resObj.status === 401 || resObj.status === 403 || resObj.status === 429) break;
+        }
+        if (!resObj.ok && resObj.status !== 401 && resObj.status !== 403 && resObj.status !== 429) {
+          const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+          const listData = await listRes.json();
+          const found = (listData.models || []).find((x) =>
+            (x.supportedGenerationMethods || []).includes("generateContent") && /flash/i.test(x.name)
+          ) || (listData.models || []).find((x) =>
+            (x.supportedGenerationMethods || []).includes("generateContent")
+          );
+          if (found) {
+            resObj = await tryGeminiModel(found.name.replace(/^models\//, ""));
+          }
+        }
+        if (!resObj.ok) throw new Error(resObj.data.error?.message || "Gemini 오류");
+        return JSON.parse(resObj.data.candidates[0].content.parts[0].text);
+      }
     }
 
     function renderKeyModalProvider() {
@@ -451,12 +660,14 @@
         $("currentKeyInfo").style.display = "none";
         $("deleteKeyBtn").style.display = "none";
       }
+      $("dbUrlInput").value = store.dbUrl || "";
+      $("roomInput").value = store.room || "farm-1";
     }
 
     function renderKeyStatus() {
       const has = !!activeKey();
       $("keyDot").classList.toggle("ok", has);
-      $("keyBtnLabel").textContent = has ? (store.provider === "openai" ? "GPT 연결됨" : "Gemini 연결됨") : "API 키 설정";
+      $("keyBtnLabel").textContent = has ? (store.provider === "openai" ? "GPT 연결됨" : "Gemini 연결됨") : "설정";
       $("keyBanner").style.display = has ? "none" : "flex";
       renderKeyModalProvider();
     }
@@ -508,10 +719,7 @@
     }
 
     function speakText(text, lang) {
-      if (!("speechSynthesis" in window)) {
-        showToast("이 브라우저는 음성 읽기를 지원하지 않아요");
-        return;
-      }
+      if (!("speechSynthesis" in window)) return showToast("음성 읽기를 지원하지 않아요");
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang;
@@ -529,136 +737,52 @@
       $("fullModal").classList.add("show");
     }
 
-    // Speech Recognition
+    // Speech Recognition helper
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    $("micBtn").addEventListener("click", () => {
-      if (!SpeechRec) {
-        showToast("이 브라우저는 음성인식을 지원하지 않아요. 키보드 마이크를 써주세요!");
-        return;
-      }
-      if (isListening && recognition) {
-        recognition.stop();
-        return;
-      }
+    function startMic(btnEl, lang, targetInput, onDone) {
+      if (!SpeechRec) return showToast("이 브라우저는 음성인식을 지원하지 않아요");
+      if (isListening && recognition) { recognition.stop(); return; }
       try {
         recognition = new SpeechRec();
-        recognition.lang = direction === "ko2vi" ? "ko-KR" : "vi-VN";
+        recognition.lang = lang;
         recognition.interimResults = true;
-        recognition.maxAlternatives = 1;
-
-        recognition.onstart = () => {
-          isListening = true;
-          $("micBtn").classList.add("listening");
-          $("micBtn").textContent = "⏹️ 듣는 중...";
-        };
+        recognition.onstart = () => { isListening = true; btnEl.classList.add("listening"); };
         recognition.onresult = (e) => {
-          let transcript = "";
-          for (let i = 0; i < e.results.length; i++) {
-            transcript += e.results[i][0].transcript;
-          }
-          $("srcInput").value = transcript;
-          $("clearInputBtn").classList.toggle("show", transcript.length > 0);
+          let tr = "";
+          for (let i = 0; i < e.results.length; i++) tr += e.results[i][0].transcript;
+          targetInput.value = tr;
+          targetInput.dispatchEvent(new Event("input"));
         };
         recognition.onerror = (e) => {
-          if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-            showToast("마이크 권한이 거부되었거나 https 주소가 필요해요");
-          } else if (e.error !== "aborted") {
-            showToast("음성인식 오류: " + e.error);
-          }
+          if (e.error !== "aborted") showToast("음성인식 오류: " + e.error);
         };
         recognition.onend = () => {
           isListening = false;
-          $("micBtn").classList.remove("listening");
-          $("micBtn").textContent = "🎙️ 말하기";
-          if ($("srcInput").value.trim() && activeKey()) {
-            runTranslate();
-          }
+          btnEl.classList.remove("listening");
+          if (targetInput.value.trim() && onDone) onDone();
         };
         recognition.start();
-      } catch (err) {
-        showToast("음성인식을 시작할 수 없어요 (크롬에서 열어주세요)");
+      } catch (_) {
+        showToast("음성인식을 시작할 수 없어요");
       }
+    }
+
+    $("micBtn").addEventListener("click", () => {
+      startMic($("micBtn"), direction === "ko2vi" ? "ko-KR" : "vi-VN", $("srcInput"), () => {
+        if (activeKey()) runTranslate();
+      });
     });
 
     async function runTranslate() {
       const text = $("srcInput").value.trim();
       if (!text) return showToast("번역할 말을 입력해 주세요");
-      const apiKey = activeKey();
-      if (!apiKey) {
-        $("keyModal").classList.add("show");
-        return showToast("먼저 API 키를 넣어주세요");
-      }
-
       const btn = $("translateBtn");
       btn.disabled = true;
       btn.textContent = "AI 번역 중...";
-
-      const toneDesc = {
-        work: "현장 작업 지시 (명확하고 정중하며 오해 없는 실무 표현)",
-        soft: "부드러운 부탁/배려",
-        casual: "친근한 현장 대화",
-      }[tone];
-
-      const prompt = direction === "ko2vi"
-        ? `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n말투: ${toneDesc}\n한국어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"베트남어 번역문","back_translation":"한국어 역번역(오역 확인용)","note":"호칭/뉘앙스 팁 1줄 또는 빈 문자열"}`
-        : `당신은 한국 농장·현장 작업장 전문 한-베 통역사입니다.\n베트남어 원문: ${text}\n반드시 JSON으로만 응답하세요: {"translation":"자연스러운 한국어 번역문","back_translation":"베트남어 핵심 의도 확인 질문","note":"주의점 1줄 또는 빈 문자열"}`;
-
       try {
-        let parsed;
-        if (store.provider === "openai") {
-          const res = await fetch("https://api.openai.com/v1/chat/completions", {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: "gpt-4o-mini",
-              temperature: 0.2,
-              response_format: { type: "json_object" },
-              messages: [{ role: "user", content: prompt }]
-            })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error?.message || "OpenAI 오류");
-          parsed = JSON.parse(data.choices[0].message.content);
-        } else {
-          const tryGeminiModel = async (modelId) => {
-            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
-              })
-            });
-            const d = await r.json();
-            return { ok: r.ok, status: r.status, data: d };
-          };
-
-          const candidates = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
-          let resObj = null;
-          for (const m of candidates) {
-            resObj = await tryGeminiModel(m);
-            if (resObj.ok || resObj.status === 401 || resObj.status === 403 || resObj.status === 429) break;
-          }
-          if (!resObj.ok && resObj.status !== 401 && resObj.status !== 403 && resObj.status !== 429) {
-            const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-            const listData = await listRes.json();
-            const found = (listData.models || []).find((x) =>
-              (x.supportedGenerationMethods || []).includes("generateContent") && /flash/i.test(x.name)
-            ) || (listData.models || []).find((x) =>
-              (x.supportedGenerationMethods || []).includes("generateContent")
-            );
-            if (found) {
-              const modelId = found.name.replace(/^models\//, "");
-              resObj = await tryGeminiModel(modelId);
-            }
-          }
-          if (!resObj.ok) throw new Error(resObj.data.error?.message || "Gemini 오류");
-          parsed = JSON.parse(resObj.data.candidates[0].content.parts[0].text);
-        }
-
+        const parsed = await aiTranslate(text, direction, tone);
         currentResult = {
-          direction,
-          src: text,
+          direction, src: text,
           dst: (parsed.translation || "").trim(),
           back: (parsed.back_translation || "").trim(),
           note: (parsed.note || "").trim()
@@ -668,7 +792,6 @@
         $("resultNote").textContent = currentResult.note ? "💡 " + currentResult.note : "";
         $("resultNote").style.display = currentResult.note ? "block" : "none";
         $("resultBox").classList.add("show");
-
         store.history = [currentResult, ...(store.history || [])].slice(0, 20);
         saveStore();
         renderHistory();
@@ -681,30 +804,22 @@
     }
 
     $("translateBtn").addEventListener("click", runTranslate);
-
     $("swapBtn").addEventListener("click", () => {
       direction = direction === "ko2vi" ? "vi2ko" : "ko2vi";
       $("leftLang").textContent = direction === "ko2vi" ? "🇰🇷 한국어" : "🇻🇳 베트남어";
       $("rightLang").textContent = direction === "ko2vi" ? "🇻🇳 베트남어" : "🇰🇷 한국어";
       $("toneRow").style.display = direction === "ko2vi" ? "flex" : "none";
     });
-
     $("toneRow").addEventListener("click", (e) => {
       const b = e.target.closest(".chip");
       if (!b) return;
       tone = b.dataset.tone;
       $("toneRow").querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === b));
     });
-
     $("srcInput").addEventListener("input", () => $("clearInputBtn").classList.toggle("show", $("srcInput").value.length > 0));
     $("clearInputBtn").addEventListener("click", () => { $("srcInput").value = ""; $("clearInputBtn").classList.remove("show"); });
-
-    $("speakBtn").addEventListener("click", () => {
-      if (currentResult) speakText(currentResult.dst, currentResult.direction === "ko2vi" ? "vi-VN" : "ko-KR");
-    });
-    $("openFullBtn").addEventListener("click", () => {
-      if (currentResult) openFull(currentResult.dst, currentResult.src, currentResult.direction === "ko2vi" ? "vi-VN" : "ko-KR");
-    });
+    $("speakBtn").addEventListener("click", () => { if (currentResult) speakText(currentResult.dst, currentResult.direction === "ko2vi" ? "vi-VN" : "ko-KR"); });
+    $("openFullBtn").addEventListener("click", () => { if (currentResult) openFull(currentResult.dst, currentResult.src, currentResult.direction === "ko2vi" ? "vi-VN" : "ko-KR"); });
     $("copyBtn").addEventListener("click", async () => {
       if (!currentResult) return;
       try { await navigator.clipboard.writeText(currentResult.dst); showToast("복사했어요"); }
@@ -715,24 +830,192 @@
       const ko = currentResult.direction === "ko2vi" ? currentResult.src : currentResult.dst;
       const vi = currentResult.direction === "ko2vi" ? currentResult.dst : currentResult.src;
       store.customPhrases = [{ ko, vi }, ...(store.customPhrases || [])];
-      saveStore();
-      renderPhrases();
-      showToast("저장했어요");
+      saveStore(); renderPhrases(); showToast("저장했어요");
     });
 
-    $("tabPhrases").addEventListener("click", () => {
-      $("tabPhrases").classList.add("active"); $("tabHistory").classList.remove("active");
-      $("phrasesSection").style.display = "block"; $("historySection").style.display = "none";
-    });
-    $("tabHistory").addEventListener("click", () => {
-      $("tabHistory").classList.add("active"); $("tabPhrases").classList.remove("active");
-      $("historySection").style.display = "block"; $("phrasesSection").style.display = "none";
-    });
+    $("tabPhrases").addEventListener("click", () => { $("tabPhrases").classList.add("active"); $("tabHistory").classList.remove("active"); $("phrasesSection").style.display = "block"; $("historySection").style.display = "none"; });
+    $("tabHistory").addEventListener("click", () => { $("tabHistory").classList.add("active"); $("tabPhrases").classList.remove("active"); $("historySection").style.display = "block"; $("phrasesSection").style.display = "none"; });
     $("clearHistBtn").addEventListener("click", () => { store.history = []; saveStore(); renderHistory(); });
+
+    // Mode Switching
+    function switchMode(mode) {
+      const isChat = mode === "chat";
+      $("modeTransBtn").classList.toggle("active", !isChat);
+      $("modeChatBtn").classList.toggle("active", isChat);
+      $("transView").style.display = isChat ? "none" : "flex";
+      $("chatView").style.display = isChat ? "flex" : "none";
+      if (isChat) connectChat();
+    }
+    $("modeTransBtn").addEventListener("click", () => switchMode("trans"));
+    $("modeChatBtn").addEventListener("click", () => switchMode("chat"));
+
+    // Chat Logic (Firebase Realtime DB SSE)
+    function updateChatRoleUI() {
+      const isVi = store.chatRole === "vi";
+      $("roleKoBtn").classList.toggle("active", !isVi);
+      $("roleViBtn").classList.toggle("active", isVi);
+      $("chatInput").placeholder = isVi ? "Nhập tiếng Việt..." : "한국어로 입력하세요...";
+    }
+    $("roleKoBtn").addEventListener("click", () => { store.chatRole = "ko"; saveStore(); updateChatRoleUI(); renderChat(); });
+    $("roleViBtn").addEventListener("click", () => { store.chatRole = "vi"; saveStore(); updateChatRoleUI(); renderChat(); });
+
+    function cleanDbUrl(u) {
+      return (u || "").trim().replace(/\/+$/, "");
+    }
+
+    function connectChat() {
+      const db = cleanDbUrl(store.dbUrl);
+      const room = (store.room || "farm-1").trim();
+      if (!db) {
+        $("dbNeedNotice").style.display = "flex";
+        $("chatConnBadge").textContent = "DB 미연결";
+        return;
+      }
+      $("dbNeedNotice").style.display = "none";
+      if (chatEventSource) { chatEventSource.close(); chatEventSource = null; }
+
+      const url = `${db}/rooms/${encodeURIComponent(room)}/messages.json`;
+      $("chatConnBadge").textContent = "연결 중...";
+      try {
+        chatEventSource = new EventSource(url);
+        chatEventSource.addEventListener("put", (e) => {
+          $("chatConnBadge").textContent = "🟢 실시간";
+          const payload = JSON.parse(e.data);
+          if (payload.path === "/") {
+            chatMessages = payload.data || {};
+          } else {
+            const key = payload.path.replace(/^\//, "");
+            if (payload.data === null) delete chatMessages[key];
+            else chatMessages[key] = payload.data;
+          }
+          renderChat();
+        });
+        chatEventSource.addEventListener("patch", (e) => {
+          const payload = JSON.parse(e.data);
+          Object.assign(chatMessages, payload.data || {});
+          renderChat();
+        });
+        chatEventSource.onerror = () => {
+          $("chatConnBadge").textContent = "재연결 중...";
+        };
+      } catch (_) {
+        $("chatConnBadge").textContent = "연결 오류";
+      }
+    }
+
+    function renderChat() {
+      const box = $("chatBox");
+      const items = Object.entries(chatMessages).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+      if (!items.length) {
+        box.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:13px; margin:auto;">${store.chatRole === "vi" ? "Chưa có tin nhắn nào." : "아직 대화가 없어요. 말을 보내보세요!"}</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      const myRole = store.chatRole || "ko";
+      items.forEach(([, m]) => {
+        const isMine = m.sender === myRole;
+        const row = document.createElement("div");
+        row.className = "msg-row " + (isMine ? "mine" : "other");
+
+        const mainTxt = myRole === "ko" ? m.ko : m.vi;
+        const subTxt = myRole === "ko" ? m.vi : m.ko;
+        const speakLang = myRole === "ko" ? "vi-VN" : "ko-KR";
+
+        const b = document.createElement("div");
+        b.className = "bubble";
+        const mainDiv = document.createElement("div");
+        mainDiv.textContent = mainTxt || "";
+        const subDiv = document.createElement("div");
+        subDiv.className = "bubble-sub";
+        subDiv.textContent = subTxt || "";
+        b.appendChild(mainDiv);
+        b.appendChild(subDiv);
+        row.appendChild(b);
+
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        const tm = new Date(m.ts || Date.now());
+        const tStr = tm.getHours().toString().padStart(2, "0") + ":" + tm.getMinutes().toString().padStart(2, "0");
+        const spk = document.createElement("button");
+        spk.className = "msg-speak";
+        spk.type = "button";
+        spk.textContent = "🔊";
+        spk.addEventListener("click", () => speakText(myRole === "ko" ? m.vi : m.ko, speakLang));
+        meta.appendChild(document.createTextNode(tStr));
+        meta.appendChild(spk);
+        row.appendChild(meta);
+
+        box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat() {
+      const txt = $("chatInput").value.trim();
+      if (!txt) return;
+      const db = cleanDbUrl(store.dbUrl);
+      if (!db) { openKeyModal(); return showToast("먼저 설정에서 Firebase DB 주소를 넣어주세요"); }
+      if (!activeKey()) { openKeyModal(); return showToast("먼저 AI API 키를 넣어주세요"); }
+
+      const btn = $("chatSendBtn");
+      btn.disabled = true;
+      btn.textContent = "번역 중";
+      const myRole = store.chatRole || "ko";
+      const dir = myRole === "ko" ? "ko2vi" : "vi2ko";
+      try {
+        const parsed = await aiTranslate(txt, dir, "work");
+        const dst = (parsed.translation || "").trim();
+        const msgObj = {
+          sender: myRole,
+          ko: myRole === "ko" ? txt : dst,
+          vi: myRole === "vi" ? txt : dst,
+          ts: Date.now()
+        };
+        const room = (store.room || "farm-1").trim();
+        const r = await fetch(`${db}/rooms/${encodeURIComponent(room)}/messages.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(msgObj)
+        });
+        if (!r.ok) throw new Error("DB 전송 실패 (테스트 모드 권한 확인)");
+        $("chatInput").value = "";
+      } catch (err) {
+        showToast(err.message || "전송 오류");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "전송";
+      }
+    }
+
+    $("chatSendBtn").addEventListener("click", sendChat);
+    $("chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+    $("chatMicBtn").addEventListener("click", () => {
+      startMic($("chatMicBtn"), store.chatRole === "vi" ? "vi-VN" : "ko-KR", $("chatInput"), sendChat);
+    });
+
+    $("copyInviteBtn").addEventListener("click", async () => {
+      const cfg = {
+        p: store.provider,
+        gk: store.geminiKey,
+        ok: store.openaiKey,
+        db: cleanDbUrl(store.dbUrl),
+        rm: (store.room || "farm-1").trim(),
+        rl: "vi"
+      };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+      const link = `${location.origin}${location.pathname}?chat=1&role=vi#cfg=${encoded}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast("상대방 전용 초대 링크를 복사했어요!");
+      } catch (_) {
+        showToast("복사 실패 - 브라우저 주소창 공유를 이용해 주세요");
+      }
+    });
 
     const openKeyModal = () => { modalProvider = store.provider || "gemini"; renderKeyModalProvider(); $("keyModal").classList.add("show"); };
     $("openKeyModalBtn").addEventListener("click", openKeyModal);
     $("bannerKeyBtn").addEventListener("click", openKeyModal);
+    $("openDbConfigBtn").addEventListener("click", openKeyModal);
     $("closeKeyModalBtn").addEventListener("click", () => $("keyModal").classList.remove("show"));
     $("provGeminiBtn").addEventListener("click", () => {
       modalProvider = "gemini";
@@ -746,21 +1029,22 @@
     });
     $("saveKeyBtn").addEventListener("click", () => {
       const k = $("apiKeyInput").value.trim();
-      if (!k) return showToast("API 키를 입력하세요");
-      if (modalProvider === "openai") store.openaiKey = k; else store.geminiKey = k;
-      store.provider = modalProvider;
+      if (k) {
+        if (modalProvider === "openai") store.openaiKey = k; else store.geminiKey = k;
+        store.provider = modalProvider;
+      }
+      store.dbUrl = cleanDbUrl($("dbUrlInput").value);
+      store.room = ($("roomInput").value || "farm-1").trim();
       saveStore();
       $("apiKeyInput").value = "";
       $("keyModal").classList.remove("show");
       renderKeyStatus();
-      showToast("저장했어요!");
+      if ($("chatView").style.display === "flex") connectChat();
+      showToast("설정을 저장했어요!");
     });
     $("deleteKeyBtn").addEventListener("click", () => {
       if (modalProvider === "openai") store.openaiKey = ""; else store.geminiKey = "";
-      saveStore();
-      $("keyModal").classList.remove("show");
-      renderKeyStatus();
-      showToast("삭제했어요");
+      saveStore(); $("keyModal").classList.remove("show"); renderKeyStatus(); showToast("삭제했어요");
     });
 
     $("closeFullBtn").addEventListener("click", () => $("fullModal").classList.remove("show"));
@@ -770,6 +1054,10 @@
     renderKeyStatus();
     renderPhrases();
     renderHistory();
+    updateChatRoleUI();
+    if (new URLSearchParams(location.search).get("chat") === "1") {
+      switchMode("chat");
+    }
   </script>
 </body>
 </html>
